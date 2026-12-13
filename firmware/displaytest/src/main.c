@@ -66,6 +66,20 @@ static void pin_output(unsigned int pin, bool high)
 
 static uint8_t tx_index;
 
+/* Diagnose-Block an fester SRAM-Adresse, per SWS lesbar (oberhalb des Stacks). */
+#define DIAG ((volatile uint8_t *)0x84f800u)
+enum {
+    DIAG_MAGIC = 0x00,  /* "DIAG" */
+    DIAG_STAGE = 0x04,  /* 1 = Init laeuft, 2 = BUSY-Timeout Init, 3 = Bild schreiben, 4 = Refresh, 5 = BUSY-Timeout Refresh, 9 = fertig */
+    DIAG_CLK66 = 0x05,  /* urspruenglicher Wert von 0x66 */
+    DIAG_SWSB2 = 0x06,  /* urspruenglicher Wert von 0xB2 */
+    DIAG_SNAP = 0x10,   /* 8 Schnappschuesse x 8 Bytes: PA,PB,PC,PD,PE-Eingaenge, BUSY, 0, Index */
+    DIAG_TOGGLE = 0x50  /* 5 Bytes: Bits, die sich in PA..PE waehrend des Wartens geaendert haben */
+};
+static uint8_t snap_count;
+static uint8_t clk66_orig;
+static uint8_t swsb2_orig;
+
 static void uart_putc(char c)
 {
     while ((reg_uart_buf_cnt >> 4) > 7) {}
@@ -142,11 +156,38 @@ static bool busy(void)
     return (reg_gpio_in(EPD_BUSY) & (EPD_BUSY & 0xff)) != 0;
 }
 
+static uint8_t port_in(unsigned int port)
+{
+    return REG_ADDR8(0x580 + 8 * port);
+}
+
+static void snapshot(void)
+{
+    if (snap_count >= 8) {
+        return;
+    }
+    volatile uint8_t *p = DIAG + DIAG_SNAP + 8 * snap_count;
+    for (unsigned int i = 0; i < 5; ++i) {
+        p[i] = port_in(i);
+    }
+    p[5] = busy();
+    p[6] = 0;
+    p[7] = snap_count;
+    ++snap_count;
+}
+
 /* BUSY ist high, solange der Controller arbeitet. */
 static bool wait_idle(uint32_t timeout_ms, bool seen_busy)
 {
     uint32_t start = reg_tmr0_tick;
+    uint8_t first[5];
+    for (unsigned int i = 0; i < 5; ++i) {
+        first[i] = port_in(i);
+    }
     while ((uint32_t)(reg_tmr0_tick - start) < timeout_ms * TICKS_PER_MS) {
+        for (unsigned int i = 0; i < 5; ++i) {
+            DIAG[DIAG_TOGGLE + i] |= port_in(i) ^ first[i];
+        }
         if (busy()) {
             seen_busy = true;
         } else if (seen_busy) {
@@ -166,19 +207,27 @@ static bool epd_init(void)
     reg_gpio_func(EPD_BUSY) |= EPD_BUSY & 0xff;
     reg_gpio_oen(EPD_BUSY) |= EPD_BUSY & 0xff;
     reg_gpio_pa_ie |= EPD_BUSY & 0xff;
+    snapshot();                      /* 0: vor Displayversorgung */
 
     pin_output(EPD_POWER, false);    /* Displayversorgung an */
     delay_ms(10);
+    snapshot();                      /* 1: Versorgung an */
     pin_write(EPD_RESET, false);
     delay_ms(10);
+    snapshot();                      /* 2: Reset aktiv */
     pin_write(EPD_RESET, true);
     delay_ms(20);
+    snapshot();                      /* 3: Reset losgelassen */
 
     cmd(0x12);                       /* Software-Reset */
+    snapshot();                      /* 4: direkt nach 0x12 */
     delay_ms(20);
+    snapshot();                      /* 5: 20 ms nach 0x12 */
     if (!wait_idle(2000, true)) {
+        snapshot();                  /* 6: nach Timeout */
         return false;
     }
+    snapshot();                      /* 6: nach Init-Reset */
     cmd(0x3c); dat(0x05);            /* Border */
     cmd(0x18); dat(0x80);            /* interner Temperatursensor */
     cmd(0x22); dat(0xb1);            /* Temperatur + LUT aus OTP laden */
@@ -244,22 +293,48 @@ static void epd_sleep(void)
     pin_write(EPD_POWER, true);      /* Versorgung aus */
 }
 
-static void fail(const char *why)
+/* Takt und SWS-Teiler zuruecksetzen, damit der PC-Reader wieder lesen kann. */
+static void restore_sws(void)
 {
+    reg_swire_clk_div = swsb2_orig;
+    reg_clk_sel = clk66_orig;
+}
+
+/* Blinkcode: n-mal rot, Pause. Laeuft auf dem Ursprungstakt, Tempo daher nur ungefaehr. */
+static void fail(const char *why, uint8_t stage)
+{
+    DIAG[DIAG_STAGE] = stage;
     uart_puts("FEHLER: ");
     uart_puts(why);
     uart_puts("\r\n");
     pin_write(LED_GREEN, true);
+    pin_write(LED_RED, true);
+    restore_sws();
     for (;;) {
-        pin_write(LED_RED, false);
-        delay_ms(200);
-        pin_write(LED_RED, true);
-        delay_ms(200);
+        for (uint8_t i = 0; i < stage; ++i) {
+            pin_write(LED_RED, false);
+            delay_cycles(400000);
+            pin_write(LED_RED, true);
+            delay_cycles(400000);
+        }
+        delay_cycles(2000000);
     }
 }
 
 int main(void)
 {
+    clk66_orig = reg_clk_sel;
+    swsb2_orig = reg_swire_clk_div;
+    for (unsigned int i = 0; i < 0x60; ++i) {
+        DIAG[i] = 0;
+    }
+    DIAG[DIAG_MAGIC] = 'D';
+    DIAG[DIAG_MAGIC + 1] = 'I';
+    DIAG[DIAG_MAGIC + 2] = 'A';
+    DIAG[DIAG_MAGIC + 3] = 'G';
+    DIAG[DIAG_CLK66] = clk66_orig;
+    DIAG[DIAG_SWSB2] = swsb2_orig;
+    DIAG[DIAG_STAGE] = 1;
     board_init();
     uart_puts("\r\nHSTEST1 Display-Test\r\nChip-ID ");
     for (unsigned int i = 0; i < 4; ++i) {
@@ -268,19 +343,25 @@ int main(void)
     uart_puts("\r\n");
 
     if (!epd_init()) {
-        fail("BUSY nach Init");
+        fail("BUSY nach Init", 2);
     }
     uart_puts("Init OK, schreibe Bild\r\n");
+    DIAG[DIAG_STAGE] = 3;
     write_plane(0x24, false);        /* Schwarz/Weiss-RAM */
     write_plane(0x26, true);         /* Rot-RAM */
     uart_puts("Refresh...\r\n");
+    DIAG[DIAG_STAGE] = 4;
     if (!epd_refresh()) {
-        fail("BUSY beim Refresh");
+        snapshot();
+        fail("BUSY beim Refresh", 5);
     }
+    snapshot();
     epd_sleep();
     uart_puts("FERTIG\r\n");
 
     pin_write(LED_RED, true);
     pin_write(LED_GREEN, false);     /* gruen an: fertig */
+    DIAG[DIAG_STAGE] = 9;
+    restore_sws();
     for (;;) {}
 }
