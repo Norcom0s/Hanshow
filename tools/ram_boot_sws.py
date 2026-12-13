@@ -35,6 +35,39 @@ def read_chunked(d, addr, n, step=16):
     return bytes(out)
 
 
+def boot_image(d, fw, b2=0x60, baud=1000000, log=print, max_repair_rounds=3):
+    """Reset, CPU anhalten, Image ins SRAM schreiben, pruefen/reparieren, starten.
+
+    Fuer andere Skripte (z. B. hs_flash.py). Wirft RuntimeError statt zu starten,
+    wenn das SRAM nicht exakt dem Image entspricht."""
+    if len(fw) < 16 or fw[8:12] != b"KNLT":
+        raise RuntimeError("Kein TLSR825x-Image (Kennung KNLT fehlt).")
+    d.activate()
+    d.write(0x00B2, [b2])
+    d.s.baudrate = baud
+    time.sleep(0.02)
+    d.s.reset_input_buffer()
+    cid = d.read_retry(0x007E, 2)
+    if cid != b"\x62\x55":
+        raise RuntimeError(f"Chip-ID {hx(cid)} statt 62 55 - Verkabelung/Versorgung pruefen.")
+    base = 0x840000
+    for off in range(0, len(fw), BLOCK):
+        d.write(base + off, list(fw[off:off + BLOCK]))
+    for rnd in range(max_repair_rounds + 1):
+        back = read_chunked(d, base, len(fw))
+        diff = [i for i in range(len(fw)) if back[i] != fw[i]]
+        log(f"  SRAM-Pruefung {rnd + 1}: {len(diff)} abweichende Bytes")
+        if not diff:
+            break
+        for i in diff:
+            d.write(base + i, [fw[i]])
+    else:
+        raise RuntimeError("SRAM-Inhalt stimmt nach Reparatur nicht - nicht gestartet.")
+    blocks = (len(fw) + 255) // 256
+    d.write(0x060C, [blocks, blocks + 1])
+    d.write(0x0602, [0x88])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("firmware")

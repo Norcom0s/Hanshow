@@ -1,0 +1,67 @@
+/* hsfw RAM-Testvariante: alles (Code, Konstanten, initialisierte Daten) liegt im
+ * Bereich, den der Boot-ROM bzw. der SWS-RAM-Lader nach 0x840000 kopiert. So laeuft
+ * das Image auch per RAM-Boot bei leerem Flash. Abgeleitet von boot.link
+ * (Telink, Reorganisation pvvx). Kein Flash-Code, kein .data-Kopieren aus dem Flash. */
+ENTRY(__start)
+
+SECTIONS
+{
+    . = 0x0;
+        .vectors :
+        {
+        *(.vectors)
+        *(.vectors.*)
+        }
+        .ram_code :
+        {
+        *(.ram_code)
+        *(.ram_code.*)
+        *(.text)
+        *(.text.*)
+        *(.rodata)
+        *(.rodata.*)
+        }
+
+    . = (((. + 3) / 4)*4);
+    _rstored_ = ABSOLUTE(.);
+
+    . = (__RAM_START_ADDR + (_rstored_));
+        .retention_data :
+          AT ( _rstored_ )
+        {
+        _retention_data_start_ = ABSOLUTE(.);
+        *(.retention_data)
+        *(.retention_data.*)
+        *(.data)
+        *(.data.*)
+        }
+        _retention_data_end_ = ABSOLUTE(.);
+    . = (((. + 15) / 16)*16);
+    PROVIDE(_icload_size_div_16_ = (. - __RAM_START_ADDR) / 16);
+    PROVIDE(_dstored_ = . - __RAM_START_ADDR);
+    PROVIDE(_code_size_ = . - __RAM_START_ADDR);
+
+    . = (((. + 255) / 256)*256);
+    _start_text_ = ABSOLUTE(. - __RAM_START_ADDR);
+    _end_text_ = _start_text_;
+    PROVIDE(_ictag_addr_div_256_ = (. - __RAM_START_ADDR) / 256);
+    PROVIDE(_ictag_start_ = . );
+    . = . + 0x100;
+    PROVIDE(_ictag_end_ = .);
+    . = . + 0x800;
+    PROVIDE(_icdata_end_ = .);
+    PROVIDE(_start_data_ = . );
+    PROVIDE(_end_data_ = . );
+        .bss (NOLOAD) :
+        {
+        PROVIDE(_start_bss_ = .);
+        *(.sbss)
+        *(.sbss.*)
+        *(.bss)
+        *(.bss.*)
+        *(COMMON)
+        }
+    PROVIDE(_end_bss_ = .);
+    PROVIDE(_bin_size_ = _code_size_);
+    ASSERT(_end_bss_ <= __RAM_START_ADDR + 0xE000, "RAM-Variante: zu wenig Platz fuer den Stack")
+}
