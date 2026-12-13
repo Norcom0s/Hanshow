@@ -163,8 +163,11 @@ def check_image(fw):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("firmware")
-    ap.add_argument("--flasher", default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                                      "..", "firmware", "flasher", "build", "flasher.bin"))
+    here = os.path.dirname(os.path.abspath(__file__))
+    default_flasher = os.path.join(here, "flasher.bin")
+    if not os.path.exists(default_flasher):
+        default_flasher = os.path.join(here, "..", "firmware", "flasher", "build", "flasher.bin")
+    ap.add_argument("--flasher", default=default_flasher, help="Flasher-Image (Standard: flasher.bin neben dem Skript)")
     ap.add_argument("--port", default="COM8")
     ap.add_argument("--write", action="store_true", help="wirklich in den Flash schreiben")
     ap.add_argument("--no-reset", action="store_true", help="nach dem Schreiben keinen Reset ausloesen")
