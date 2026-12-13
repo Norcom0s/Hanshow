@@ -66,6 +66,22 @@ class Sws:
         time.sleep(0.1)
         self._set_reset(False)
 
+    def uart_test(self):
+        """Schickt Text ueber die UART des Chips, nur per SWS-Registerzugriff (ohne Firmware)."""
+        self.write(0x63, b"\xff")
+        self.write(0x64, b"\xff\xff")
+        self.write(0x66, b"\x86")
+        for addr, data in [(0x60, b"\x04"), (0x60, b"\x00"), (0xC20, b"\x00"),
+                           (0x94, b"\x03\x80\x0c\x00"), (0x98, b"\x00\x00"),
+                           (0x58B, b"\x02"), (0x58A, b"\xfd"), (0x58E, b"\xfd"), (0x5AA, b"\x04")]:
+            self.write(addr, data)
+        self.ser.reset_input_buffer()
+        for i, ch in enumerate(b"HANSHOW UART TEST\r\n" * 3):
+            self.write(0x90 + (i & 3), bytes([ch]))
+            time.sleep(0.002)
+        time.sleep(0.5)
+        return self.ser.read(4096)
+
     def activate(self):
         """Reset und CPU direkt nach dem Booten anhalten."""
         self.reset()
@@ -86,11 +102,25 @@ class Sws:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("port", help="z. B. COM8")
-    ap.add_argument("firmware", help="displaytest.bin")
+    ap.add_argument("firmware", nargs="?", help="displaytest.bin")
+    ap.add_argument("--uart-test", action="store_true",
+                    help="nur den Rueckkanal TX-Pad -> RXD pruefen, ohne Firmware")
     ap.add_argument("--reset", choices=["rts", "dtr"], default="rts", help="Leitung an NRST (Standard: rts)")
     ap.add_argument("--listen", type=float, default=60.0, help="Sekunden auf Textausgabe warten")
     args = ap.parse_args()
 
+    if args.uart_test:
+        sws = Sws(args.port, args.reset)
+        print("Stoppe CPU und sende Testtext ueber die Chip-UART ...")
+        sws.activate()
+        data = sws.uart_test()
+        print("Empfangen:", data.decode("ascii", "backslashreplace") or "(nichts)")
+        print("OK: Rueckkanal funktioniert." if b"HANSHOW UART TEST" in data
+              else "Kein Testtext empfangen: RXD-Verkabelung (TX-Pad) pruefen.")
+        sws.ser.close()
+        return
+    if not args.firmware:
+        sys.exit("Bitte eine Firmware-Datei angeben (oder --uart-test).")
     fw = open(args.firmware, "rb").read()
     if len(fw) < 0x20 or fw[8:12] != b"KNLT":
         sys.exit("Das sieht nicht nach einem TLSR825x-Image aus (Kennung KNLT fehlt).")
