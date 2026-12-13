@@ -6,7 +6,8 @@ Ziel: stromsparende eigene Firmware für das Hanshow Nebular 350R-N (Schwarz/Wei
 
 - MCU: Aufdruck „Hanshow HS9118“, intern Telink TLSR825x (Chip-ID 0x5562), 512 KB Flash
 - Debug-Pads: NRST, TX, RX, SWS, VCC, GND
-- Display-Controller: SSD1685-Familie, Software-SPI
+- Display-Controller: UC81xx-artig (BUSY low = beschäftigt), 184 × 384, Software-SPI mit 3-Draht-Lesen über SDA
+- Platine: Aufdruck HSEL4_03_50M_32, Testpunkte für alle Display-Signale auf der Rückseite
 
 | Signal | Pin |
 | --- | --- |
@@ -21,6 +22,14 @@ Ziel: stromsparende eigene Firmware für das Hanshow Nebular 350R-N (Schwarz/Wei
 | UART TX (TX-Pad) | PB1 |
 
 Pinbelegung übernommen aus [niruvibes/nebular-rs](https://github.com/niruvibes/nebular-rs) (MIT), Hardware-Revision E3HG.
+
+## Ergebnisse 2026-12-13
+
+- Displaytest v2 (`firmware/displaytest/src/main.c`) zeigt Schwarz/Rot/Weiß korrekt an.
+- Ablauf: HW-Reset, `0x04` PON (148 ms), `0x10` S/W-Ebene (1 = weiß), `0x13` Rot-Ebene (1 = rot), `0x12` Refresh (19,1 s), `0x02` POF, `0x07 0xA5` Deep Sleep. Keine weiteren Init-Register nötig.
+- Die SSD1685-Variante (`main_v1_ssd.c`, Pins aus nebular-rs) funktioniert auf diesem Board nicht.
+- Versorgung: Der 3,3-V-Ausgang des FT232R reicht nicht für den Bildaufbau (Brownout). Das Schild braucht Batterie oder ein eigenes 3-V-Netzteil.
+- RAM-Boot klappt zuverlässig nur mit dem SWS-Timing aus Max' Reader (230400 Baud zum Anhalten, 0xB2 = 0x60, danach 1 Mbaud) plus Zurücklesen und Nachschreiben einzelner Bytes. `tools/ram_boot.py` (460800-Kodierung aus nebular-rs) hat hier nicht funktioniert.
 
 ## Schritt 1: Display-Test (`firmware/displaytest`)
 
