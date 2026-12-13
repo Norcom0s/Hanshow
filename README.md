@@ -42,13 +42,15 @@ Bauen (Telink tc32-Toolchain, z. B. aus [ATC_TLSR_Paper](https://github.com/atc1
 make -C firmware/displaytest TC32=/pfad/zu/tc32/bin/tc32-elf-
 ```
 
-Starten über SWS (Windows, FT232R an COM8, RTS an NRST):
+Starten über SWS (Windows, FT232R an COM8: TXD über 1k an SWS, RXD an SWS, RTS an NRST, GND; Versorgung aus Batterie/eigenem 3-V-Netzteil):
 
 ```
-py tools/ram_boot.py COM8 firmware/displaytest/build/displaytest.bin
+cd tools
+py ram_boot_sws.py ../firmware/displaytest/build/displaytest.bin --repair
+py sws_peek.py 0x84F800 0x60 --set-speed     # Diagnoseblock nach dem Lauf lesen
 ```
 
-Für die Textausgabe RXD des Adapters an das TX-Pad legen (460800 Baud).
+`tools/sws.py` ist Max' kalibrierter SWS-Reader. `tools/ram_boot.py` ist die ältere 460800-Variante, die auf diesem Aufbau nicht funktioniert hat.
 
 ## Lizenz-Hinweise
 
