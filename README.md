@@ -1,0 +1,46 @@
+# Hanshow Nebular 350R-N – eigene Firmware
+
+Ziel: stromsparende eigene Firmware für das Hanshow Nebular 350R-N (Schwarz/Weiß/Rot, 184 × 384) mit Home-Assistant-Anbindung über BLE.
+
+## Hardware (Stand 2026-12-13)
+
+- MCU: Aufdruck „Hanshow HS9118“, intern Telink TLSR825x (Chip-ID 0x5562), 512 KB Flash
+- Debug-Pads: NRST, TX, RX, SWS, VCC, GND
+- Display-Controller: SSD1685-Familie, Software-SPI
+
+| Signal | Pin |
+| --- | --- |
+| EPD RESET | PD4 |
+| EPD DC | PD7 |
+| EPD BUSY | PA1 |
+| EPD CS | PB4 |
+| EPD CLK | PB5 |
+| EPD MOSI | PB6 |
+| EPD-Versorgung (low = an) | PC5 |
+| LED rot / grün (low = an) | PD2 / PD3 |
+| UART TX (TX-Pad) | PB1 |
+
+Pinbelegung übernommen aus [niruvibes/nebular-rs](https://github.com/niruvibes/nebular-rs) (MIT), Hardware-Revision E3HG.
+
+## Schritt 1: Display-Test (`firmware/displaytest`)
+
+Läuft nur im SRAM, schreibt nichts in den Flash. Zeichnet drei Querbalken (schwarz, rot, weiß) mit einem weißen Quadrat am Ursprung.
+LED: rot = läuft, grün = fertig, rot blinkend = Fehler.
+
+Bauen (Telink tc32-Toolchain, z. B. aus [ATC_TLSR_Paper](https://github.com/atc1441/ATC_TLSR_Paper)):
+
+```
+make -C firmware/displaytest TC32=/pfad/zu/tc32/bin/tc32-elf-
+```
+
+Starten über SWS (Windows, FT232R an COM8, RTS an NRST):
+
+```
+py tools/ram_boot.py COM8 firmware/displaytest/build/displaytest.bin
+```
+
+Für die Textausgabe RXD des Adapters an das TX-Pad legen (460800 Baud).
+
+## Lizenz-Hinweise
+
+`startup.S`, `link.ld`, `tlsr825x.h` sowie Ablauf/Kodierung in `ram_boot.py` basieren auf nebular-rs (MIT), siehe `THIRD_PARTY_LICENSE_nebular-rs.txt`.
