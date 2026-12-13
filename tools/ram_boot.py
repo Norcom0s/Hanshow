@@ -113,11 +113,11 @@ def main():
         while time.time() < until:
             data = sws.ser.read(256)
             if data:
-                sys.stdout.write(data.decode("latin-1"))
+                sys.stdout.write(data.decode("ascii", "backslashreplace"))
                 sys.stdout.flush()
                 if b"FERTIG" in data or b"FEHLER" in data:
                     time.sleep(0.5)
-                    sys.stdout.write(sws.ser.read(256).decode("latin-1"))
+                    sys.stdout.write(sws.ser.read(256).decode("ascii", "backslashreplace"))
                     break
     except KeyboardInterrupt:
         pass
