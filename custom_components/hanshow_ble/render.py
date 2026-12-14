@@ -108,6 +108,12 @@ def render(payload: list[dict], background="white", rotate: int = 0, image_loade
     draw = ImageDraw.Draw(img)
     draw.fontmode = "1"   # ohne Kantenglaettung: klare Pixel auf dem E-Paper
     for el in payload:
+        if "y" not in el:
+            # YAML 1.1 liest ein unquotiertes "y:" als true
+            for key in (True, "true", "True"):
+                if key in el:
+                    el = {**el, "y": el[key]}
+                    break
         kind = el.get("type")
         if el.get("visible", True) in (False, "false", "off", 0):
             continue
