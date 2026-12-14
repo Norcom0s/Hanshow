@@ -95,6 +95,13 @@ SECTIONS
         *(.bss.*)
         }
     PROVIDE(_end_bss_ = .);
+        /* hsble: grosse Puffer ohne Nullsetzen beim Aufwachen (spart Zeit und Strom) */
+        .noinit (NOLOAD) :
+        {
+        *(.noinit)
+        *(.noinit.*)
+        }
+    _end_noinit_ = .;
 
     PROVIDE(_bin_size_ = _code_size_ + _end_data_ - _start_data_);
 }

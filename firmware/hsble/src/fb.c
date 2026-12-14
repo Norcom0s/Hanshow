@@ -3,7 +3,7 @@
 #include "app_config.h"
 
 /* beide Ebenen am Stueck: dient auch als Empfangspuffer fuer Bilder per Bluetooth */
-u8 fb_buf[2 * EPD_PLANE_SIZE];
+u8 fb_buf[2 * EPD_PLANE_SIZE] __attribute__((section(".noinit")));
 
 void fb_clear(color_t c)
 {

@@ -22,7 +22,7 @@ for line in subprocess.run([nm, elf], capture_output=True, text=True, check=True
         syms[parts[2]] = int(parts[0], 16)
 
 ret_end = syms["_retention_data_end_"]
-bss_end = syms["_end_bss_"]
+bss_end = max(syms["_end_bss_"], syms.get("_end_noinit_", 0))
 print(f"RAM: Retention bis 0x{ret_end:06x} ({(ret_end - RAM_START) / 1024:.1f} KB von 32 KB), "
       f".bss bis 0x{bss_end:06x} ({(bss_end - RAM_START) / 1024:.1f} KB von 64 KB)")
 ok = True
