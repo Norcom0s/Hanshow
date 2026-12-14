@@ -52,14 +52,14 @@ data:
     - type: text
       value: "{{ now().strftime('%d.%m.%Y %H:%M') }}"
       x: 8
-      y: 4
+      'y': 4
       size: 26
       color: white
       font: bold
     - type: text
       value: "Wohnzimmer {{ states('sensor.wohnzimmer_temperatur') }} °C"
       x: 8
-      y: 50
+      'y': 50
       size: 24
 ```
 
