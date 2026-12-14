@@ -69,7 +69,7 @@ static const u8 my_serviceChangeCharVal[5] = {
 static const u8 my_OtaCharVal[19] = {
     CHAR_PROP_READ | CHAR_PROP_WRITE_WITHOUT_RSP,
     U16_LO(OTA_CMD_OUT_DP_H), U16_HI(OTA_CMD_OUT_DP_H),
-    TELINK_SPP_DATA_OTA};
+    0x12, 0x2B, 0x0d, 0x0c, 0x0b, 0x0a, 0x09, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00};
 static const u8 img_InfoCharVal[19] = {
     CHAR_PROP_READ,
     U16_LO(IMG_INFO_DP_H), U16_HI(IMG_INFO_DP_H),

@@ -243,6 +243,7 @@ static void on_disconnect(u8 e, u8 *p, int n)
 {
     connected = 0;
     ota_running = 0;
+    img_upload_active = 0;          /* abgebrochener Upload: Puffer verwerfen */
 }
 
 static void on_ota_start(void)
@@ -361,8 +362,14 @@ static void main_loop(void)
             start_reboot();
         } else {
             bls_ll_setAdvEnable(0);
-            update_status();           /* Flag BUSY */
-            redraw(1);
+            if (img_save_pending) {
+                img_save_to_flash();
+            }
+            if (img_valid()) {
+                redraw(1);
+            } else {
+                refresh_failed = 1;
+            }
             img_refresh_pending = 0;
             pending_tick = 0;
             update_status();
@@ -372,7 +379,11 @@ static void main_loop(void)
         return;
     }
 
-    bls_pm_setSuspendMask(SUSPEND_ADV | DEEPSLEEP_RETENTION_ADV | SUSPEND_CONN | DEEPSLEEP_RETENTION_CONN);
+    if (img_upload_active) {
+        bls_pm_setSuspendMask(SUSPEND_ADV | SUSPEND_CONN);   /* RAM-Puffer behalten */
+    } else {
+        bls_pm_setSuspendMask(SUSPEND_ADV | DEEPSLEEP_RETENTION_ADV | SUSPEND_CONN | DEEPSLEEP_RETENTION_CONN);
+    }
 }
 
 _attribute_ram_code_ int main(void)

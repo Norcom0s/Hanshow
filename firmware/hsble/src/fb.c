@@ -2,8 +2,8 @@
 #include "font.h"
 #include "app_config.h"
 
-u8 fb_bw[EPD_PLANE_SIZE];
-u8 fb_red[EPD_PLANE_SIZE];
+/* beide Ebenen am Stueck: dient auch als Empfangspuffer fuer Bilder per Bluetooth */
+u8 fb_buf[2 * EPD_PLANE_SIZE];
 
 void fb_clear(color_t c)
 {

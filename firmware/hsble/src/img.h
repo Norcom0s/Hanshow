@@ -45,12 +45,16 @@ typedef struct {
 extern img_header_t img_hdr;      /* gueltiges Bild im Flash, magic != 0 wenn vorhanden */
 extern u8 img_refresh_pending;    /* Hauptschleife soll das Bild aus dem Flash zeichnen */
 extern u8 img_reboot_pending;
+extern u8 img_save_pending;      /* empfangenes Bild liegt in fb_buf und muss in den Flash */
+extern u8 img_upload_active;     /* Upload laeuft, Daten in fb_buf */
 extern u32 img_last_rx_tick;    /* letzter Schreibzugriff auf das Steuer-Merkmal */
 
 void img_init(void);
 int img_valid(void);
 /* ATT-Schreib-Handler fuer das Steuer-Merkmal */
 int img_ctrl_write(void *p);
+/* Schreibt fb_buf in den Flash (nur ohne Verbindung aufrufen) */
+void img_save_to_flash(void);
 /* Zeichnet das Bild aus dem Flash (blockiert waehrend des Refreshs) */
 void img_draw_from_flash(epd_result_t *res);
 u32 img_crc32(u32 crc, const u8 *p, int n);

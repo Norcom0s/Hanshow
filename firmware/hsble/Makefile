@@ -23,7 +23,7 @@ NAME := hsble
 CFLAGS := -DCHIP_TYPE=CHIP_TYPE_8258 -ffunction-sections -fdata-sections -Wall -Os \
           -fpack-struct -fshort-enums -finline-small-functions -std=gnu99 -funsigned-char \
           -fshort-wchar -fms-extensions -Wno-unused \
-          -DADV_INTERVAL_MS=$(ADV_MS) -DFB_FLIP_X=$(FLIP_X) -DFB_FLIP_Y=$(FLIP_Y) \
+          -DADV_INTERVAL_MS=$(ADV_MS) -DEPD_WAIT_SUSPEND=0 -DFB_FLIP_X=$(FLIP_X) -DFB_FLIP_Y=$(FLIP_Y) \
           -I$(SDK)/components -Isrc
 
 APP_SRCS := src/main.c src/app_att.c src/img.c src/board.c src/epd.c src/fb.c

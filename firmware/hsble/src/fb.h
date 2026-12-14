@@ -14,8 +14,9 @@ typedef enum {
     RED = 2
 } color_t;
 
-extern u8 fb_bw[EPD_PLANE_SIZE];
-extern u8 fb_red[EPD_PLANE_SIZE];
+extern u8 fb_buf[2 * EPD_PLANE_SIZE];
+#define fb_bw fb_buf
+#define fb_red (fb_buf + EPD_PLANE_SIZE)
 
 void fb_clear(color_t c);
 void fb_pixel(int x, int y, color_t c);
