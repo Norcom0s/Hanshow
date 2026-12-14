@@ -293,6 +293,9 @@ static void ble_init(void)
     /* Firmware-Update ueber Bluetooth: neuer Code nach 0x20000 bzw. 0x00000 */
     bls_ota_clearNewFwDataArea();
     bls_ota_registerStartCmdCb(on_ota_start);
+    /* Standard sind 30 s fuer das ganze Update, zu kurz bei Flusskontrolle je
+     * Paket (~3 min). Grenze: Mikrosekunden x 16 muss in 32 Bit passen. */
+    bls_ota_setTimeout(250 * 1000 * 1000);
 
     bls_pm_setSuspendMask(SUSPEND_ADV | DEEPSLEEP_RETENTION_ADV | SUSPEND_CONN | DEEPSLEEP_RETENTION_CONN);
     blc_pm_setDeepsleepRetentionThreshold(95, 95);

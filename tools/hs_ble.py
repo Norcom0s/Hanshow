@@ -51,15 +51,17 @@ def parse_adv(mfr):
     return {"vbat_mv": mv, "image_id": img_id, "flags": flags}
 
 
-async def find(target, timeout=15.0):
+async def find(target, timeout=30.0):
     """Sucht das Schild per Name oder MAC und liefert (BLEDevice, Werbedaten)."""
     t = target.upper()
     found = {}
 
     def cb(dev, adv):
-        name = (adv.local_name or dev.name or "").upper()
-        if name == t or dev.address.upper() == t:
-            found["d"] = (dev, adv)
+        names = {(adv.local_name or "").upper(), (dev.name or "").upper()}
+        if t in names or dev.address.upper() == t:
+            # Werbung mit Herstellerdaten bevorzugen (Windows meldet Scan-Antworten getrennt)
+            if "d" not in found or parse_adv(adv.manufacturer_data):
+                found["d"] = (dev, adv)
 
     async with BleakScanner(cb):
         end = time.monotonic() + timeout
@@ -240,14 +242,18 @@ async def cmd_ota(args):
     blocks = len(fw) // 16
     async with await connect(args.target) as c:
         props = c.services.get_characteristic(UUID_OTA).properties
-        with_rsp = "write" in props
-        print(f"OTA: {len(fw)} Byte, {blocks} Pakete, " + ("Schreiben mit Antwort" if with_rsp else "Takt per Lesen"))
+        with_rsp = "write" in props and args.burst == 1
+        print(f"OTA: {len(fw)} Byte, {blocks} Pakete, "
+              + ("Schreiben mit Antwort" if with_rsp else f"Takt per Lesen alle {args.burst} Pakete"))
+        count = [0]
 
         async def send(data):
-            # Flusskontrolle je Paket: eine verlorene oder vertauschte Nummer
-            # bricht das Telink-OTA ab (Schild loescht und startet neu)
+            # Flusskontrolle: eine verlorene oder vertauschte Nummer bricht das
+            # Telink-OTA ab (Schild loescht Slot B und startet neu). Firmware
+            # bis 0.6 bricht das Update ausserdem nach 30 s ab (dann --burst 16).
+            count[0] += 1
             await c.write_gatt_char(UUID_OTA, data, response=with_rsp)
-            if not with_rsp:
+            if not with_rsp and count[0] % args.burst == 0:
                 await c.read_gatt_char(UUID_OTA)
 
         await send(struct.pack("<H", 0xff01))
@@ -284,6 +290,7 @@ def main():
     p = sub.add_parser("ota")
     p.add_argument("target")
     p.add_argument("firmware")
+    p.add_argument("--burst", type=int, default=1, help="Pakete je Taktpruefung (1 = jedes Paket)")
     args = ap.parse_args()
     if args.cmd == "send" and not (args.test or args.image):
         ap.error("Bild oder --test angeben")
