@@ -333,6 +333,14 @@ static void main_loop(void)
 {
     blt_sdk_main_loop();
 
+    if (img_reply_pending) {
+        if (connected) {
+            img_flush_reply();
+        } else {
+            img_drop_replies();
+        }
+    }
+
     /* Minutenzaehler und Batteriemessung */
     if (clock_time() - minute_tick > 60 * CLOCK_16M_SYS_TIMER_CLK_1S) {
         minute_tick += 60 * CLOCK_16M_SYS_TIMER_CLK_1S;
@@ -355,7 +363,7 @@ static void main_loop(void)
         }
         /* Antwort noch rausschicken lassen, dann trennen */
         if (connected) {
-            if (clock_time_exceed(pending_tick, 300 * 1000)) {
+            if (!img_reply_pending && clock_time_exceed(pending_tick, 500 * 1000)) {
                 bls_ll_terminateConnection(HCI_ERR_REMOTE_USER_TERM_CONN);
             }
         } else if (img_reboot_pending) {
@@ -379,7 +387,7 @@ static void main_loop(void)
         return;
     }
 
-    if (img_upload_active) {
+    if (img_upload_active || img_reply_pending) {
         bls_pm_setSuspendMask(SUSPEND_ADV | SUSPEND_CONN);   /* RAM-Puffer behalten */
     } else {
         bls_pm_setSuspendMask(SUSPEND_ADV | DEEPSLEEP_RETENTION_ADV | SUSPEND_CONN | DEEPSLEEP_RETENTION_CONN);

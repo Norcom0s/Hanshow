@@ -50,6 +50,10 @@ extern u8 img_upload_active;     /* Upload laeuft, Daten in fb_buf */
 extern u32 img_last_rx_tick;    /* letzter Schreibzugriff auf das Steuer-Merkmal */
 
 void img_init(void);
+extern u8 img_reply_pending;
+/* gepufferte Antworten per Notify senden (Hauptschleife) */
+void img_flush_reply(void);
+void img_drop_replies(void);
 int img_valid(void);
 /* ATT-Schreib-Handler fuer das Steuer-Merkmal */
 int img_ctrl_write(void *p);

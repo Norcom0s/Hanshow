@@ -65,15 +65,43 @@ int img_valid(void)
     return img_hdr.magic == IMG_MAGIC;
 }
 
+/* Antworten werden nicht im Schreib-Callback verschickt (der Stack lehnt
+ * Notifys dort bzw. waehrend der Dienstsuche ab), sondern gepuffert und aus
+ * der Hauptschleife gesendet, bis der Stack sie annimmt. */
+RAM static u8 rep_buf[2][8];
+RAM static u8 rep_len[2];
+RAM u8 img_reply_pending;
+
 static void reply(u8 cmd, u8 status, const u8 *extra, int n)
 {
-    u8 buf[8];
+    int slot = rep_len[0] ? 1 : 0;   /* hoechstens zwei offen, sonst letzte ueberschreiben */
+    u8 *buf = rep_buf[slot];
     buf[0] = cmd;
     buf[1] = status;
     for (int i = 0; i < n && i < 6; ++i) {
         buf[2 + i] = extra[i];
     }
-    bls_att_pushNotifyData(IMG_CTRL_DP_H, buf, 2 + n);
+    rep_len[slot] = 2 + (n < 6 ? n : 6);
+    img_reply_pending = 1;
+}
+
+void img_flush_reply(void)
+{
+    while (rep_len[0]) {
+        if (bls_att_pushNotifyData(IMG_CTRL_DP_H, rep_buf[0], rep_len[0]) != BLE_SUCCESS) {
+            return;                      /* spaeter nochmal */
+        }
+        memcpy(rep_buf[0], rep_buf[1], sizeof(rep_buf[0]));
+        rep_len[0] = rep_len[1];
+        rep_len[1] = 0;
+    }
+    img_reply_pending = 0;
+}
+
+void img_drop_replies(void)
+{
+    rep_len[0] = rep_len[1] = 0;
+    img_reply_pending = 0;
 }
 
 /* Speichert das empfangene Bild (fb_buf) im Flash. Wird erst nach dem

@@ -179,7 +179,11 @@ async def cmd_send(args):
         await tag.start()
         t0 = time.monotonic()
         await c.write_gatt_char(UUID_CTRL, struct.pack("<BIIB", CMD_BEGIN, img_id, len(data), 0), response=True)
-        r = await tag.reply(CMD_BEGIN)
+        try:
+            r = await tag.reply(CMD_BEGIN, timeout=5)
+        except asyncio.TimeoutError:
+            print("Warnung: keine Antwort auf BEGIN per Notify, sende trotzdem")
+            r = bytes([CMD_BEGIN, 0])
         if r[1] != 0:
             sys.exit(f"BEGIN abgelehnt: {STATUS.get(r[1], r[1])}")
         mtu = r[2] | (r[3] << 8) if len(r) >= 4 else 23
@@ -199,7 +203,10 @@ async def cmd_send(args):
                     off = struct.unpack_from("<I", d, 2)[0]
                     print(f"  Schild erwartet Offset {off}, sende ab dort neu")
         await c.write_gatt_char(UUID_CTRL, struct.pack("<BI", CMD_END, crc), response=True)
-        r = await tag.reply(CMD_END, timeout=15)
+        try:
+            r = await tag.reply(CMD_END, timeout=10)
+        except asyncio.TimeoutError:
+            sys.exit("Keine Antwort auf END. Mit 'scan' pruefen, ob die Bild-ID uebernommen wurde.")
         dt = time.monotonic() - t0
         if r[1] != 0:
             sys.exit(f"END: {STATUS.get(r[1], r[1])} {r[2:].hex()}")
