@@ -16,8 +16,8 @@ enum {
 #define RAM _attribute_data_retention_   /* ueberlebt den Deep Sleep mit Retention */
 
 /* ---- Firmware-Einstellungen (beim Bauen ueberschreibbar) ---- */
-#define FW_VERSION "0.5"
-#define FW_VERSION_NUM 0x0005            /* in der Werbung und im Info-Merkmal */
+#define FW_VERSION "0.6"
+#define FW_VERSION_NUM 0x0006            /* in der Werbung und im Info-Merkmal */
 
 #ifndef ADV_INTERVAL_MS
 #define ADV_INTERVAL_MS 2000             /* Werbeintervall: Reaktionszeit gegen Stromverbrauch */

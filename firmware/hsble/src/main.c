@@ -28,8 +28,8 @@ extern u8 att_dev_name[12];
 extern u8 img_info[16];
 extern void my_att_init(void);
 
-RAM u8 blt_rxfifo_b[64 * 8];
-RAM my_fifo_t blt_rxfifo = {64, 8, 0, 0, blt_rxfifo_b};
+RAM u8 blt_rxfifo_b[64 * 16];
+RAM my_fifo_t blt_rxfifo = {64, 16, 0, 0, blt_rxfifo_b};
 RAM u8 blt_txfifo_b[40 * 16];
 RAM my_fifo_t blt_txfifo = {40, 16, 0, 0, blt_txfifo_b};
 
@@ -249,7 +249,7 @@ static void on_disconnect(u8 e, u8 *p, int n)
 static void on_ota_start(void)
 {
     ota_running = 1;
-    bls_l2cap_requestConnParamUpdate(6, 12, 0, 400);
+    bls_l2cap_requestConnParamUpdate(8, 16, 0, 400);
 }
 
 static void ble_init(void)

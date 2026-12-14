@@ -239,21 +239,33 @@ async def cmd_ota(args):
         fw += b"\xff" * (16 - len(fw) % 16)
     blocks = len(fw) // 16
     async with await connect(args.target) as c:
-        print(f"OTA: {len(fw)} Byte, {blocks} Pakete")
-        await c.write_gatt_char(UUID_OTA, struct.pack("<H", 0xff01), response=False)
+        props = c.services.get_characteristic(UUID_OTA).properties
+        with_rsp = "write" in props
+        print(f"OTA: {len(fw)} Byte, {blocks} Pakete, " + ("Schreiben mit Antwort" if with_rsp else "Takt per Lesen"))
+
+        async def send(data):
+            # Flusskontrolle je Paket: eine verlorene oder vertauschte Nummer
+            # bricht das Telink-OTA ab (Schild loescht und startet neu)
+            await c.write_gatt_char(UUID_OTA, data, response=with_rsp)
+            if not with_rsp:
+                await c.read_gatt_char(UUID_OTA)
+
+        await send(struct.pack("<H", 0xff01))
         await asyncio.sleep(0.3)
         t0 = time.monotonic()
         for i in range(blocks):
             p = struct.pack("<H", i) + fw[i * 16:(i + 1) * 16]
             p += struct.pack("<H", crc16(p))
-            await c.write_gatt_char(UUID_OTA, p, response=False)
-            if i % 8 == 7:
-                await c.read_gatt_char(UUID_OTA)     # Takt halten
+            await send(p)
             if i % 256 == 0:
                 print(f"  {i * 100 // blocks:3d} %", flush=True)
         last = blocks - 1
-        await c.write_gatt_char(UUID_OTA, struct.pack("<HHH", 0xff02, last, ~last & 0xffff), response=False)
-        await asyncio.sleep(2)
+        try:
+            # das Schild startet direkt danach neu, eine Antwort kommt evtl. nicht mehr
+            await c.write_gatt_char(UUID_OTA, struct.pack("<HHH", 0xff02, last, ~last & 0xffff), response=False)
+            await asyncio.sleep(2)
+        except Exception as e:
+            print(f"(Verbindung beim Abschluss getrennt: {e})")
         print(f"Fertig in {time.monotonic() - t0:.0f} s. Das Schild startet mit der neuen Firmware neu.")
 
 
