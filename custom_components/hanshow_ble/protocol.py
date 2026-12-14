@@ -78,15 +78,25 @@ class Uploader:
         rep = await self._reply(CMD_BEGIN, 5.0)
         if rep is not None and rep[1] != 0:
             raise TagError(f"BEGIN: {STATUS_TEXT.get(rep[1], rep[1])}")
-        mtu = getattr(self._client, "mtu_size", 23) or 23
-        if rep is not None and len(rep) >= 4:
-            mtu = min(mtu, rep[2] | (rep[3] << 8))
+        client_mtu = getattr(self._client, "mtu_size", 23) or 23
+        tag_mtu = rep[2] | (rep[3] << 8) if rep is not None and len(rep) >= 4 else 0
+        # ESPHome-Proxys melden bei Verbindungen mit Dienst-Cache oft 23, obwohl
+        # danach eine groessere MTU ausgehandelt wurde. Das Schild kennt die echte.
+        mtu = tag_mtu if tag_mtu >= 23 else client_mtu
+        _LOGGER.debug("MTU Client %d, Schild %d -> %d", client_mtu, tag_mtu, mtu)
         chunk = max(1, mtu - 3 - 5)
         off = 0
         while off < len(data):
             part = data[off:off + chunk]
-            # Schreiben mit Antwort: ueber ESPHome-Proxys zuverlaessig, ~4 s fuer ein Bild
-            await self._write(struct.pack("<BI", CMD_DATA, off) + part)
+            # Schreiben mit Antwort: ueber ESPHome-Proxys zuverlaessig
+            try:
+                await self._write(struct.pack("<BI", CMD_DATA, off) + part)
+            except Exception as err:  # noqa: BLE001
+                if chunk <= 15:
+                    raise
+                _LOGGER.debug("Schreiben mit %d Byte fehlgeschlagen (%s), nehme 15", chunk, err)
+                chunk = 15
+                continue
             off += len(part)
             while not self._queue.empty():
                 rep = self._queue.get_nowait()
