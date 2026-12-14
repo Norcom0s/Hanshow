@@ -189,7 +189,7 @@ async def cmd_send(args):
         if r[1] != 0:
             sys.exit(f"BEGIN abgelehnt: {STATUS.get(r[1], r[1])}")
         mtu = r[2] | (r[3] << 8) if len(r) >= 4 else 23
-        chunk = max(16, min(mtu, c.mtu_size) - 3 - 5)
+        chunk = max(1, min(mtu, c.mtu_size) - 3 - 5)
         print(f"Sende {len(data)} Byte in Stuecken zu {chunk} Byte (MTU {mtu})")
         off = 0
         n = 0

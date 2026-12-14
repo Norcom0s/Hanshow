@@ -1,0 +1,52 @@
+drawcustom:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: hanshow_ble
+          multiple: true
+    payload:
+      required: true
+      example: >-
+        [{"type": "text", "value": "Hallo", "x": 10, "y": 10, "size": 40, "color": "red"}]
+      selector:
+        object:
+    background:
+      default: white
+      selector:
+        select:
+          options: [white, black, red]
+    rotate:
+      default: 0
+      selector:
+        select:
+          options: ["0", "90", "180", "270"]
+    dither:
+      default: false
+      selector:
+        boolean:
+    force:
+      default: false
+      selector:
+        boolean:
+    dry_run:
+      default: false
+      selector:
+        boolean:
+redraw:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: hanshow_ble
+          multiple: true
+reboot:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: hanshow_ble
+          multiple: true

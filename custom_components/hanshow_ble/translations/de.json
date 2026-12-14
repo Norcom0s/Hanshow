@@ -1,0 +1,111 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm": {
+        "description": "Schild {name} ({address}) einrichten? Batterie: {vbat}."
+      },
+      "user": {
+        "description": "Gefundenes Schild auswählen.",
+        "data": {
+          "address": "Schild"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Dieses Schild ist schon eingerichtet.",
+      "no_devices_found": "Kein Schild mit eigener Firmware (HS350-…) in Reichweite gefunden.",
+      "not_supported": "Kein unterstütztes Schild."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "voltage": {
+        "name": "Batteriespannung"
+      },
+      "battery": {
+        "name": "Batterie"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "bereit": "Bereit",
+          "zeichnet": "Zeichnet",
+          "kein_bild": "Kein Bild",
+          "fehler": "Fehler beim Zeichnen",
+          "batterie_schwach": "Batterie schwach"
+        }
+      },
+      "image_id": {
+        "name": "Bild-ID"
+      },
+      "last_update": {
+        "name": "Letztes Bild"
+      },
+      "rssi": {
+        "name": "Signalstärke"
+      }
+    },
+    "image": {
+      "preview": {
+        "name": "Vorschau"
+      }
+    }
+  },
+  "services": {
+    "drawcustom": {
+      "name": "Bild zeichnen",
+      "description": "Zeichnet Text, Formen und Bilder und schickt das Ergebnis per Bluetooth an das Schild.",
+      "fields": {
+        "device_id": {
+          "name": "Schild",
+          "description": "Ein oder mehrere Schilder."
+        },
+        "payload": {
+          "name": "Zeichenliste",
+          "description": "Liste von Elementen (text, rectangle, line, circle, progress_bar, image)."
+        },
+        "background": {
+          "name": "Hintergrund",
+          "description": "Hintergrundfarbe."
+        },
+        "rotate": {
+          "name": "Drehung",
+          "description": "0/180 Querformat 384x184, 90/270 Hochformat 184x384."
+        },
+        "dither": {
+          "name": "Dithering",
+          "description": "Fehlerdiffusion für das ganze Bild (Fotos)."
+        },
+        "force": {
+          "name": "Erzwingen",
+          "description": "Auch senden, wenn das Schild dieses Bild schon zeigt."
+        },
+        "dry_run": {
+          "name": "Nur Vorschau",
+          "description": "Nur die Vorschau aktualisieren, nichts senden."
+        }
+      }
+    },
+    "redraw": {
+      "name": "Neu zeichnen",
+      "description": "Gespeichertes Bild neu zeichnen.",
+      "fields": {
+        "device_id": {
+          "name": "Schild",
+          "description": "Ein oder mehrere Schilder."
+        }
+      }
+    },
+    "reboot": {
+      "name": "Neustart",
+      "description": "Schild neu starten.",
+      "fields": {
+        "device_id": {
+          "name": "Schild",
+          "description": "Ein oder mehrere Schilder."
+        }
+      }
+    }
+  }
+}

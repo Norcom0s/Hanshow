@@ -1,0 +1,111 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm": {
+        "description": "Set up tag {name} ({address})? Battery: {vbat}."
+      },
+      "user": {
+        "description": "Choose a discovered tag.",
+        "data": {
+          "address": "Tag"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This tag is already configured.",
+      "no_devices_found": "No tag with custom firmware (HS350-…) in range.",
+      "not_supported": "Unsupported tag."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "voltage": {
+        "name": "Battery voltage"
+      },
+      "battery": {
+        "name": "Battery"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "bereit": "Ready",
+          "zeichnet": "Drawing",
+          "kein_bild": "No image",
+          "fehler": "Refresh failed",
+          "batterie_schwach": "Low battery"
+        }
+      },
+      "image_id": {
+        "name": "Image ID"
+      },
+      "last_update": {
+        "name": "Last image"
+      },
+      "rssi": {
+        "name": "Signal strength"
+      }
+    },
+    "image": {
+      "preview": {
+        "name": "Preview"
+      }
+    }
+  },
+  "services": {
+    "drawcustom": {
+      "name": "Draw image",
+      "description": "Draws text, shapes and images and sends the result to the tag via Bluetooth.",
+      "fields": {
+        "device_id": {
+          "name": "Tag",
+          "description": "One or more tags."
+        },
+        "payload": {
+          "name": "Payload",
+          "description": "List of elements (text, rectangle, line, circle, progress_bar, image)."
+        },
+        "background": {
+          "name": "Background",
+          "description": "Background color."
+        },
+        "rotate": {
+          "name": "Rotation",
+          "description": "0/180 landscape 384x184, 90/270 portrait 184x384."
+        },
+        "dither": {
+          "name": "Dithering",
+          "description": "Error diffusion for the whole image (photos)."
+        },
+        "force": {
+          "name": "Force",
+          "description": "Send even if the tag already shows this image."
+        },
+        "dry_run": {
+          "name": "Preview only",
+          "description": "Only update the preview, send nothing."
+        }
+      }
+    },
+    "redraw": {
+      "name": "Redraw",
+      "description": "Redraw the stored image.",
+      "fields": {
+        "device_id": {
+          "name": "Tag",
+          "description": "One or more tags."
+        }
+      }
+    },
+    "reboot": {
+      "name": "Reboot",
+      "description": "Reboot the tag.",
+      "fields": {
+        "device_id": {
+          "name": "Tag",
+          "description": "One or more tags."
+        }
+      }
+    }
+  }
+}
