@@ -1,0 +1,213 @@
+# ============================================================
+# Teil 1: in configuration.yaml einfügen
+# Merkt sich kurz vor Mitternacht die Tageswerte als "gestern".
+# (Gibt es in configuration.yaml schon "template:", dann nur die
+#  Zeilen ab "- trigger:" unter das vorhandene "template:" setzen.)
+# ============================================================
+template:
+  - trigger:
+      - trigger: time
+        at: "23:59:50"
+    sensor:
+      - name: "PV Erzeugung gestern"
+        unique_id: pv_erzeugung_gestern
+        unit_of_measurement: kWh
+        device_class: energy
+        state: "{{ states('sensor.daily_pv_generation') }}"
+      - name: "Einspeisung gestern"
+        unique_id: einspeisung_gestern
+        unit_of_measurement: kWh
+        device_class: energy
+        state: "{{ states('sensor.daily_exported_energy') }}"
+      - name: "Netzbezug gestern"
+        unique_id: netzbezug_gestern
+        unit_of_measurement: kWh
+        device_class: energy
+        state: "{{ states('sensor.daily_imported_energy') }}"
+
+# ============================================================
+# Teil 2: Automation (Einstellungen -> Automationen -> Neu ->
+# rechts oben ⋮ -> "In YAML bearbeiten", alles ersetzen)
+# ============================================================
+alias: Hanshow Display Energie & Klima
+description: Zeigt Energie und Temperaturen alle 30 Minuten auf dem E-Paper an
+mode: single
+triggers:
+  - trigger: time_pattern
+    minutes: "/30"
+  - trigger: homeassistant
+    event: start
+actions:
+  - action: hanshow_ble.drawcustom
+    data:
+      device_id: 97f5ec6dee15b16adf252ff621a6b6ff
+      payload:
+        # Kopfzeile
+        - type: rectangle
+          x_start: 0
+          y_start: 0
+          x_end: 383
+          y_end: 23
+          fill: red
+          outline: red
+        - type: text
+          value: "Energie & Klima"
+          x: 6
+          y: 3
+          size: 17
+          font: bold
+          color: white
+        - type: text
+          value: "{{ ['Mo','Di','Mi','Do','Fr','Sa','So'][now().weekday()] }} {{ now().strftime('%d.%m. %H:%M') }}"
+          x: 378
+          y: 4
+          size: 15
+          color: white
+          anchor: ra
+        # Tabelle Energie
+        - type: text
+          value: Heute
+          x: 262
+          y: 29
+          size: 14
+          font: bold
+          anchor: ra
+        - type: text
+          value: Gestern
+          x: 378
+          y: 29
+          size: 14
+          font: bold
+          anchor: ra
+        - type: text
+          value: Solar
+          x: 6
+          y: 47
+          size: 18
+        - type: text
+          value: "{% set v = states('sensor.daily_pv_generation') %}{{ (v|float|round(1)|string|replace('.', ',') ~ ' kWh') if is_number(v) else '–' }}"
+          x: 262
+          y: 47
+          size: 18
+          font: bold
+          color: red
+          anchor: ra
+        - type: text
+          value: "{% set v = states('sensor.pv_erzeugung_gestern') %}{{ (v|float|round(1)|string|replace('.', ',') ~ ' kWh') if is_number(v) else '–' }}"
+          x: 378
+          y: 47
+          size: 18
+          anchor: ra
+        - type: text
+          value: Einspeisung
+          x: 6
+          y: 70
+          size: 18
+        - type: text
+          value: "{% set v = states('sensor.daily_exported_energy') %}{{ (v|float|round(1)|string|replace('.', ',') ~ ' kWh') if is_number(v) else '–' }}"
+          x: 262
+          y: 70
+          size: 18
+          font: bold
+          anchor: ra
+        - type: text
+          value: "{% set v = states('sensor.einspeisung_gestern') %}{{ (v|float|round(1)|string|replace('.', ',') ~ ' kWh') if is_number(v) else '–' }}"
+          x: 378
+          y: 70
+          size: 18
+          anchor: ra
+        - type: text
+          value: Bezug
+          x: 6
+          y: 93
+          size: 18
+        - type: text
+          value: "{% set v = states('sensor.daily_imported_energy') %}{{ (v|float|round(1)|string|replace('.', ',') ~ ' kWh') if is_number(v) else '–' }}"
+          x: 262
+          y: 93
+          size: 18
+          font: bold
+          anchor: ra
+        - type: text
+          value: "{% set v = states('sensor.netzbezug_gestern') %}{{ (v|float|round(1)|string|replace('.', ',') ~ ' kWh') if is_number(v) else '–' }}"
+          x: 378
+          y: 93
+          size: 18
+          anchor: ra
+        # Trennlinien
+        - type: line
+          x_start: 0
+          y_start: 117
+          x_end: 383
+          y_end: 117
+          width: 2
+        - type: line
+          x_start: 196
+          y_start: 117
+          x_end: 196
+          y_end: 183
+        # Akkus (Balken wird rot unter 20 %)
+        - type: text
+          value: Hausakku
+          x: 6
+          y: 126
+          size: 15
+        - type: progress_bar
+          x_start: 82
+          y_start: 128
+          x_end: 132
+          y_end: 142
+          progress: "{{ states('sensor.battery_level') | float(0) }}"
+          fill: "{{ 'red' if states('sensor.battery_level') | float(0) < 20 else 'black' }}"
+        - type: text
+          value: "{% set v = states('sensor.battery_level') %}{{ (v|float|round(0)|int ~ ' %') if is_number(v) else '–' }}"
+          x: 190
+          y: 125
+          size: 17
+          font: bold
+          anchor: ra
+        - type: text
+          value: Auto
+          x: 6
+          y: 156
+          size: 15
+        - type: progress_bar
+          x_start: 82
+          y_start: 158
+          x_end: 132
+          y_end: 172
+          progress: "{{ states('sensor.evcc_ladepunkt_1_garage_vehicle_soc') | float(0) }}"
+          fill: "{{ 'red' if states('sensor.evcc_ladepunkt_1_garage_vehicle_soc') | float(0) < 20 else 'black' }}"
+        - type: text
+          value: "{% set v = states('sensor.evcc_ladepunkt_1_garage_vehicle_soc') %}{{ (v|float|round(0)|int ~ ' %') if is_number(v) else '–' }}"
+          x: 190
+          y: 155
+          size: 17
+          font: bold
+          anchor: ra
+        # Temperaturen
+        - type: text
+          value: Wohnzimmer
+          x: 204
+          y: 126
+          size: 15
+        - type: text
+          value: "{% set v = states('sensor.ht_sensor_wohnzimmer_temperature') %}{{ (v|float|round(1)|string|replace('.', ',') ~ ' °C') if is_number(v) else '–' }}"
+          x: 378
+          y: 125
+          size: 17
+          font: bold
+          anchor: ra
+        - type: text
+          value: Außen
+          x: 204
+          y: 156
+          size: 15
+        - type: text
+          value: "{% set v = states('sensor.viessmann_heizung_aussentemperatur') %}{{ (v|float|round(1)|string|replace('.', ',') ~ ' °C') if is_number(v) else '–' }}"
+          x: 378
+          y: 155
+          size: 17
+          font: bold
+          color: red
+          anchor: ra
